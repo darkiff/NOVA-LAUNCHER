@@ -6,9 +6,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -26,23 +23,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant Gradle permissions
+      - name: Check project files
         run: |
-          chmod +x ./gradlew
+          ls -la
+          find . -maxdepth 4 -type f | head -200
 
       - name: Build NOVA APK
         run: |
-          ./gradlew assembleDebug --stacktrace
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            echo "ERROR: Gradle Wrapper gradlew not found!"
+            exit 1
+          fi
 
       - name: Upload NOVA APK
         uses: actions/upload-artifact@v4
         with:
           name: NOVA-LAUNCHER-v0.1.0-NEON-EDITION
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
           retention-days: 30
